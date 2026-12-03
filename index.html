@@ -1532,8 +1532,8 @@
 
         let clickAction = "";
         if (canClick) {
-          if (t.id === 'fuyo') clickAction = `onclick="openFuyoForm()"`;
-          else clickAction = `onclick="openTask('${t.id}')"`;
+          // 👉 Gộp chung hết, thằng nào cũng gọi Modal ra!
+          clickAction = `onclick="openTask('${t.id}')"`;
         }
 
         let cardClass = !canClick ? "task-card is-done" : "task-card";
