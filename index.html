@@ -1411,43 +1411,52 @@
           btnBack.style.display = 'flex';
       }
 
+// ==========================================
+      // LOGIC FUYO THÔNG MINH (TIME-AWARE)
+      // ==========================================
       let fuyoStatus = currentUser.statusFuyo || "";
       let isMainEmployee = (currentUser.employmentType === 'メイン');
       
-      // 👇 LOGIC MỚI: ĐÒI NỢ FUYO ĐỦ 2 NĂM 👇
-      let hasR8 = fuyoStatus.includes("令和8年");
+      let hasR8 = fuyoStatus.includes("令和8年") || fuyoStatus.includes("扶養控除等申告書提出済");
       let hasR9 = fuyoStatus.includes("令和9年");
-      let hasOld = fuyoStatus.includes("扶養控除等申告書提出済");
       let isExempt = fuyoStatus.includes("提出不要");
       
-      // Xong Fuyo KHI VÀ CHỈ KHI: Đủ R8+R9, HOẶC hệ thống cũ, HOẶC được miễn
-      let isFuyoCompleted = (hasR8 && hasR9) || hasOld || isExempt;
+      // 👉 XÁC ĐỊNH MỐC THỜI GIAN
+      let currentDate = new Date();
+      let isAfter2027 = currentDate.getFullYear() >= 2027; // Sang năm 2027 rồi
       
-      // Nếu là NV Main mà chưa xong -> Hiện thông báo đòi nợ
+      // 👉 LUẬT CHẤM ĐIỂM "HOÀN THÀNH" (isFuyoCompleted)
+      let isFuyoCompleted = false;
+      if (isExempt) {
+          isFuyoCompleted = true;
+      } else if (isAfter2027) {
+          // Năm 2027: Chỉ cần nộp Năm 9 là pass. Đéo quan tâm Năm 8 nữa.
+          isFuyoCompleted = hasR9;
+      } else {
+          // Năm 2026: Phải nộp đủ combo 2 năm mới pass.
+          isFuyoCompleted = (hasR8 && hasR9);
+      }
+      
+      // 👉 HIỆN BANNER VÀNG ĐÒI NỢ (Chỉ hiện nếu chưa xong)
       let needsFuyo = (isMainEmployee && !isFuyoCompleted);
-      
-      document.getElementById('shinkokushoAlert').style.display = needsFuyo ? 'block' : 'none';
-      // 👆 --------------------------------- 👆
-      // 👇 BÁC THÊM LOGIC CHECK SHITEISHO VÀO ĐÂY 👇
-      let isWorkingHoliday = (currentUser.employmentType === 'ワーキングホリデー');
-      let miscDocsLogs = currentUser.miscDocs || "";
-      // Nếu là Working Holiday VÀ trong cột AF chưa có chữ "指定書" -> Hiện Banner
-      let needsShiteisho = (isWorkingHoliday && miscDocsLogs.indexOf('指定書') === -1);
-      document.getElementById('shiteishoAlert').style.display = needsShiteisho ? 'block' : 'none';
-      // 👆 --------------------------------------- 👆      
-      let extraNoticeHtml = '';
-      if (isFullyOnboarded) {
-         extraNoticeHtml = `
-            <div style="background:#F4F9FD; border:1px solid #D1E4FF; border-radius:12px; padding:12px 16px; margin-bottom:20px;">
-               <p style="margin:0; font-size:12px; color:#004577; line-height:1.5;">
-                 <strong>💡 各種書類の更新・追加提出について</strong><br>
-                 「完了」となっている項目でも、タップすると再度ファイルをアップロードできます。
-               </p>
-            </div>
-         `;
+      const shinkokushoAlert = document.getElementById('shinkokushoAlert');
+      if (shinkokushoAlert) {
+          shinkokushoAlert.style.display = needsFuyo ? 'block' : 'none';
+          
+          // Giấu nút Năm 8 trên Banner nếu đã sang năm 2027
+          const btnBanner2026 = document.getElementById('btnBannerFuyo2026');
+          if (btnBanner2026) btnBanner2026.style.display = isAfter2027 ? 'none' : 'flex';
       }
 
-// (Tìm cái dòng isForeigner này làm mốc)
+      // 👉 ĐỊNH ĐOẠT MÀU SẮC CỦA THẺ (BADGE)
+      let badgeStatusText = "未提出";
+      if (isFuyoCompleted) {
+          badgeStatusText = "提出済"; // Xanh lá
+      } else if (hasR8 || hasR9) {
+          badgeStatusText = "一部提出済"; // Xanh dương (nộp dở dang)
+      }
+
+      // (Tìm cái dòng isForeigner này làm mốc)
       const isForeigner = (currentUser.nationality !== '日本');
       const idTitle = isForeigner ? '在留カード' : '身分証 / 在留カード';
 
@@ -1636,11 +1645,10 @@
         setTimeout(() => checkInitialVisibility('docBox', 'taskCheck', 'hintText'), 300);
       }
 
-      // 👇 CHÈN THÊM NHÁNH FUYO VÀO ĐÂY 👇
+      // 👇 NHÁNH FUYO ĐÃ ĐƯỢC NÂNG CẤP LOGIC NÚT BẤM (TIME-AWARE) 👇
       else if (id === 'fuyo') {
         title.innerText = '扶養控除等申告書';
         
-        // Lấy lịch sử nộp đổ vào History Html
         let fStatus = currentUser.statusFuyo || "";
         let logItems = '';
         if (fStatus) {
@@ -1659,27 +1667,53 @@
           </div>
         ` : '';
 
-        // Vẽ nội dung 2 nút
+        // 👉 CHECK NĂM NÀO ĐÃ NỘP & XÁC ĐỊNH MỐC THỜI GIAN
+        let hasR8 = fStatus.includes("令和8年") || fStatus.includes("扶養控除等申告書提出済");
+        let hasR9 = fStatus.includes("令和9年");
+        let isAfter2027 = new Date().getFullYear() >= 2027;
+
+        // 👉 LOGIC VẼ NÚT BẤM NĂM 2026 (LỆNH HÒA 8)
+        let btn2026Html = "";
+        if (isAfter2027) {
+            // Hết hạn -> Tàng hình, đéo hiện nữa
+            btn2026Html = "";
+        } else if (hasR8) {
+            // Trong thời hạn nhưng đã nộp -> Khóa nút, xanh lá
+            btn2026Html = `<button class="btn btn-outline" style="border-color:#4caf50; color:#4caf50; height:48px; font-size:14px; margin:0; justify-content:flex-start; padding-left:20px; pointer-events:none; background:#e8f5e9;">✅ 令和8年分 (2026年) は提出済です</button>`;
+        } else {
+            // Đang nợ -> Hiện nút cam
+            btn2026Html = `<button class="btn btn-outline" style="border-color:#b07a00; color:#b07a00; height:48px; font-size:14px; margin:0; justify-content:flex-start; padding-left:20px;" onclick="openFuyoForm('2026')">📝 令和8年分 (2026年) を入力する</button>`;
+        }
+
+        // 👉 LOGIC VẼ NÚT BẤM NĂM 2027 (LỆNH HÒA 9)
+        let btn2027Html = "";
+        if (hasR9) {
+            btn2027Html = `<button class="btn btn-primary" style="background:#4caf50; border-color:#4caf50; height:48px; font-size:14px; margin:0; justify-content:flex-start; padding-left:20px; pointer-events:none;">✅ 令和9年分 (2027年) は提出済です</button>`;
+        } else {
+            btn2027Html = `<button class="btn btn-primary" style="background:#b07a00; height:48px; font-size:14px; margin:0; justify-content:flex-start; padding-left:20px;" onclick="openFuyoForm('2027')">📝 令和9年分 (2027年) を入力する</button>`;
+        }
+
+        // Nếu đã sang 2027, đổi dòng text nhắc nhở cho phù hợp
+        let instructionText = isAfter2027 
+            ? "※ 令和9年分の提出が必要です。" 
+            : "※ 新規入社の方は、<strong>必ず両方の年（2つ）</strong>の提出が必要です。";
+
         let html = fHistoryHtml + `
           <div style="background:#fff8e1; border:1px solid #ffe082; border-radius:12px; padding:15px; margin-bottom:20px;">
             <p style="margin:0 0 12px 0; font-size:13px; color:#b07a00; font-weight:700;">
-              ※ 新規入社の方は、<strong>必ず両方の年（2つ）</strong>の提出が必要です。
+              ${instructionText}
             </p>
             <div style="display: flex; gap: 10px; flex-direction: column;">
-              <button class="btn btn-outline" style="border-color:#b07a00; color:#b07a00; height:48px; font-size:14px; margin:0; justify-content:flex-start; padding-left:20px;" onclick="openFuyoForm('2026')">
-                📝 令和8年分 (2026年) を入力する
-              </button>
-              
-              <button class="btn btn-primary" style="background:#b07a00; height:48px; font-size:14px; margin:0; justify-content:flex-start; padding-left:20px;" onclick="openFuyoForm('2027')">
-                📝 令和9年分 (2027年) を入力する
-              </button>
+              ${btn2026Html}
+              ${btn2027Html}
             </div>
+            
+            ${(!isAfter2027 && hasR8 && hasR9) ? `<p style="margin:12px 0 0 0; font-size:11px; color:#666; text-align:center;">再提出が必要な場合は、アレスコ担当者までご連絡ください。</p>` : ''}
           </div>
         `;
         content.innerHTML = html;
-        actions.innerHTML = ``; // Không cần nút Footer
+        actions.innerHTML = ``; 
       }
-      // 👆 KẾT THÚC NHÁNH FUYO 👆
         
       // NHÁNH 3: MY NUMBER (NHIỀU LỰA CHỌN)
       else if (id === 'mynumber') {
