@@ -171,6 +171,9 @@
     .status-wait { background: var(--md-error-container); color: var(--md-on-error-container); }
     .status-skip { background: var(--md-surface-variant); color: var(--md-on-surface-variant); } 
     .status-refuse { background: var(--md-warning-container); color: var(--md-warning); }
+    /* 👇 BÁC CHỈ CẦN THÊM ĐÚNG 1 DÒNG NÀY VÀO ĐÂY 👇 */
+    .status-part { background: #e3f2fd; color: #0277bd; border: 1px solid #90caf9; }
+    /* 👆 ------------------------------------------ 👆 */
     .history-log { 
       margin-top: 16px; margin-bottom: 24px; padding: 20px; 
       background: var(--md-primary-container); /* Nền Tonal */
@@ -790,7 +793,7 @@
             </button>
             
             <!-- Nút 2: Năm 2027 (R9) -->
-            <button class="btn btn-primary" style="background:#b07a00; height:48px; font-size:14px; margin:0;" onclick="openFuyoForm('2027')">
+            <button id="btnBannerFuyo2027" class="btn btn-primary" style="background:#b07a00; height:48px; font-size:14px; margin:0;" onclick="openFuyoForm('2027')">
               📝 令和9年分 (2027年) を入力する
             </button>
           </div>
@@ -1429,11 +1432,35 @@ function renderMyPage() {
       }
       
       let needsFuyo = (isMainEmployee && !isFuyoCompleted);
+      
       const shinkokushoAlert = document.getElementById('shinkokushoAlert');
       if (shinkokushoAlert) {
-          shinkokushoAlert.style.display = needsFuyo ? 'block' : 'none';
-          const btnBanner2026 = document.getElementById('btnBannerFuyo2026');
-          if (btnBanner2026) btnBanner2026.style.display = isAfter2027 ? 'none' : 'flex';
+          if (needsFuyo) {
+              // Nếu đang cần nộp -> Đổi Text trên nút cho khớp với trạng thái thực tế
+              const btnBanner2026 = document.getElementById('btnBannerFuyo2026');
+              const btnBanner2027 = document.getElementById('btnBannerFuyo2027');
+              
+              if (btnBanner2026) {
+                  // Đã sang năm 2027 thì tàng hình luôn nút 2026
+                  if (isAfter2027) {
+                      btnBanner2026.style.display = 'none';
+                  } else {
+                      btnBanner2026.style.display = 'flex';
+                      // 👉 NẾU ĐÃ NỘP THÌ ĐỔI CHỮ BÁO CÁO "ĐÃ NỘP"
+                      btnBanner2026.innerText = hasR8 ? "📝 令和8年分 (2026年) は提出済です" : "📝 令和8年分 (2026年) を入力する";
+                  }
+              }
+
+              if (btnBanner2027) {
+                  // 👉 NẾU ĐÃ NỘP THÌ ĐỔI CHỮ BÁO CÁO "ĐÃ NỘP"
+                  btnBanner2027.innerText = hasR9 ? "📝 令和9年分 (2027年) は提出済です" : "📝 令和9年分 (2027年) を入力する";
+              }
+              
+              shinkokushoAlert.style.display = 'block';
+          } else {
+              // Đã xong 100% -> Tàng hình cmn cái Banner đi cho sạch mắt
+              shinkokushoAlert.style.display = 'none';
+          }
       }
 
       let badgeStatusText = "未提出";
