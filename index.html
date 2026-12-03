@@ -1468,7 +1468,7 @@
       // 4. 扶養控除等申告書 (Chỉ hiện nếu là メイン)
       if (isMainEmployee) {
         allTasksList.push({ 
-          id: 'fuyo', title: '扶養控除等申告書', status: fuyoStatus, desc: "給与所得者の扶養控除申告書", action: openFuyoForm 
+          id: 'fuyo', title: '扶養控除等申告書', status: fuyoStatus, desc: "給与所得者の扶養控除申告書" 
         });
       }
 
@@ -1624,6 +1624,33 @@
         actions.innerHTML = `<button class="btn btn-primary" onclick="submitEdu()">完了する</button>`;
         setTimeout(() => checkInitialVisibility('docBox', 'taskCheck', 'hintText'), 300);
       }
+
+      // 👇 CHÈN THÊM NHÁNH NÀY VÀO TRƯỚC NHÁNH MYNUMBER 👇
+      else if (id === 'fuyo') {
+        title.innerText = '扶養控除等申告書';
+        
+        let html = historyHtml + `
+          <div style="background:#fff8e1; border:1px solid #ffe082; border-radius:12px; padding:15px; margin-bottom:20px;">
+            <p style="margin:0 0 12px 0; font-size:13px; color:#b07a00; font-weight:700;">
+              ※ 新規入社の方は、<strong>必ず両方の年（2つ）</strong>の提出が必要です。
+            </p>
+            <div style="display: flex; gap: 10px; flex-direction: column;">
+              <button class="btn btn-outline" style="border-color:#b07a00; color:#b07a00; height:48px; font-size:14px; margin:0; justify-content:flex-start; padding-left:20px;" onclick="openFuyoForm('2026')">
+                📝 令和8年分 (2026年) を入力する
+              </button>
+              
+              <button class="btn btn-primary" style="background:#b07a00; height:48px; font-size:14px; margin:0; justify-content:flex-start; padding-left:20px;" onclick="openFuyoForm('2027')">
+                📝 令和9年分 (2027年) を入力する
+              </button>
+            </div>
+          </div>
+        `;
+        content.innerHTML = html;
+        // Không cần nút Submit vì Form Google tự submit rồi
+        actions.innerHTML = ``;
+      }
+      // 👆 KẾT THÚC NHÁNH FUYO 👆
+        
       // NHÁNH 3: MY NUMBER (NHIỀU LỰA CHỌN)
       else if (id === 'mynumber') {
         title.innerText = 'マイナンバー提供';
