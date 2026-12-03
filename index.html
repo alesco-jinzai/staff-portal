@@ -1397,21 +1397,16 @@
       }
     }
 
-    function renderMyPage() {
+function renderMyPage() {
       showView('viewMyPage');
       document.getElementById('mpUserName').innerText = safeCleanName(currentUser.name) + " 様";
-
-      // Hiển thị loại hình, nếu trống thì báo "Chưa cài đặt" để nó biết đường liên hệ HR
       document.getElementById('mpUserType').innerText = currentUser.employmentType || "未設定 (会社にご連絡ください)"; 
-
+      
       const isFullyOnboarded = currentUser.progress && currentUser.progress.indexOf("完了") > -1;
       const btnBack = document.getElementById('mpBtnBack');
-      if (btnBack) {
-          // Luôn luôn hiện nút Back cho bọn 本登録 (Bất kể nợ giấy tờ hay không)
-          btnBack.style.display = 'flex';
-      }
+      if (btnBack) { btnBack.style.display = 'flex'; }
 
-// ==========================================
+      // ==========================================
       // LOGIC FUYO THÔNG MINH (TIME-AWARE)
       // ==========================================
       let fuyoStatus = currentUser.statusFuyo || "";
@@ -1421,109 +1416,96 @@
       let hasR9 = fuyoStatus.includes("令和9年");
       let isExempt = fuyoStatus.includes("提出不要");
       
-      // 👉 XÁC ĐỊNH MỐC THỜI GIAN
       let currentDate = new Date();
-      let isAfter2027 = currentDate.getFullYear() >= 2027; // Sang năm 2027 rồi
+      let isAfter2027 = currentDate.getFullYear() >= 2027; 
       
-      // 👉 LUẬT CHẤM ĐIỂM "HOÀN THÀNH" (isFuyoCompleted)
       let isFuyoCompleted = false;
       if (isExempt) {
           isFuyoCompleted = true;
       } else if (isAfter2027) {
-          // Năm 2027: Chỉ cần nộp Năm 9 là pass. Đéo quan tâm Năm 8 nữa.
           isFuyoCompleted = hasR9;
       } else {
-          // Năm 2026: Phải nộp đủ combo 2 năm mới pass.
           isFuyoCompleted = (hasR8 && hasR9);
       }
       
-      // 👉 HIỆN BANNER VÀNG ĐÒI NỢ (Chỉ hiện nếu chưa xong)
       let needsFuyo = (isMainEmployee && !isFuyoCompleted);
       const shinkokushoAlert = document.getElementById('shinkokushoAlert');
       if (shinkokushoAlert) {
           shinkokushoAlert.style.display = needsFuyo ? 'block' : 'none';
-          
-          // Giấu nút Năm 8 trên Banner nếu đã sang năm 2027
           const btnBanner2026 = document.getElementById('btnBannerFuyo2026');
           if (btnBanner2026) btnBanner2026.style.display = isAfter2027 ? 'none' : 'flex';
       }
 
-      // 👉 ĐỊNH ĐOẠT MÀU SẮC CỦA THẺ (BADGE)
       let badgeStatusText = "未提出";
       if (isFuyoCompleted) {
-          badgeStatusText = "提出済"; // Xanh lá
+          badgeStatusText = "提出済"; 
       } else if (hasR8 || hasR9) {
-          badgeStatusText = "一部提出済"; // Xanh dương (nộp dở dang)
+          badgeStatusText = "一部提出済"; 
       }
 
-      // (Tìm cái dòng isForeigner này làm mốc)
+      // ==========================================
+      // LOGIC SHITEISHO (WORKING HOLIDAY)
+      // ==========================================
+      let isWorkingHoliday = (currentUser.employmentType === 'ワーキングホリデー');
+      let miscDocsLogs = currentUser.miscDocs || "";
+      let needsShiteisho = (isWorkingHoliday && miscDocsLogs.indexOf('指定書') === -1);
+      
+      const shiteishoAlert = document.getElementById('shiteishoAlert');
+      if (shiteishoAlert) {
+          shiteishoAlert.style.display = needsShiteisho ? 'block' : 'none';
+      }
+      
+      // 👉 KHAI BÁO LẠI BIẾN NÀY ĐỂ TRÁNH LỖI CRASH
+      let extraNoticeHtml = '';
+      if (isFullyOnboarded) {
+         extraNoticeHtml = `
+            <div style="background:#F4F9FD; border:1px solid #D1E4FF; border-radius:12px; padding:12px 16px; margin-bottom:20px;">
+               <p style="margin:0; font-size:12px; color:#004577; line-height:1.5;">
+                 <strong>💡 各種書類の更新・追加提出について</strong><br>
+                 「完了」となっている項目でも、タップすると再度ファイルをアップロードできます。
+               </p>
+            </div>
+         `;
+      }
+
       const isForeigner = (currentUser.nationality !== '日本');
       const idTitle = isForeigner ? '在留カード' : '身分証 / 在留カード';
-
-      // 👉 THÊM BIẾN NÀY ĐỂ CHECK XEM CÓ NỢ RIREKISHO KHÔNG
       const resumeStatus = currentUser.statusResume || ""; 
 
       const allTasksList = [
-        // 1. マイナンバー提供
         { id: 'mynumber',  title: 'マイナンバー提供', status: currentUser.statusMyNumber, desc: "マイナンバーカード、通知カード等" },
-
-        // 2. 身分証/在留カード
         { id: 'id',        title: idTitle, status: currentUser.statusID, desc: "身分証明書・在留カード等" },
-
-        // 3. 口座情報
         { id: 'bank',      title: '口座情報', status: currentUser.statusBank, desc: "給与振込先となる通帳の口座情報ページ等" }
       ];
 
-      // 4. 扶養控除等申告書 (Chỉ hiện nếu là メイン)
       if (isMainEmployee) {
-        // 👉 ĐÃ FIX: Xóa biến 'action' đi để nó không nhảy thẳng Form nữa
-        // 👉 ĐÃ FIX: Truyền trạng thái chuẩn (của 2 năm) vào để nó không xanh lá láo
-        
-        let badgeStatusText = "未提出";
-        if (isFuyoCompleted) badgeStatusText = "提出済";
-        else if (fuyoStatus.includes("令和8年") || fuyoStatus.includes("令和9年")) badgeStatusText = "一部提出済";
-
         allTasksList.push({ 
           id: 'fuyo', 
           title: '扶養控除等申告書', 
-          status: badgeStatusText, // Ép status theo chuẩn mới
+          status: badgeStatusText, 
           desc: "給与所得者の扶養控除申告書" 
-          // ❌ Cấm tuyệt đối không chèn `action: openFuyoForm` vào đây nữa!
         });
       }
 
-      // 👉 BỔ SUNG: 履歴書・職務経歴書 (NẾU CÒN NỢ THÌ HIỆN LÊN ĐẦU)
       if (resumeStatus.indexOf("提出済") === -1 && resumeStatus.indexOf("不要") === -1) {
         allTasksList.push({ 
           id: 'resume', title: '履歴書・職務経歴書', status: resumeStatus, desc: "画像またはPDFファイル" 
         });
       }
 
-      // 5. 追加書類
-      allTasksList.push({ 
-        id: 'misc', title: 'その他の書類 (追加書類)', status: '', desc: "学生証・診断書・資格証・領収書など" 
-      });
-
-      // 6. 告知書兼同意書
+      allTasksList.push({ id: 'misc', title: 'その他の書類 (追加書類)', status: '', desc: "学生証・診断書・資格証・領収書など" });
       allTasksList.push({ id: 'consent',   title: '告知書兼同意書', status: currentUser.statusConsent, desc: "個人情報の取扱いに関する同意" });
-
-      // 7. 承諾書
       allTasksList.push({ id: 'agreement', title: '承諾書', status: currentUser.statusAgreement, desc: "労働条件の電子明示に関する承諾" });
-
-      // 8. 秘密保持契約書
       allTasksList.push({ id: 'nda',       title: '秘密保持契約書', status: currentUser.statusNDA, desc: "機密情報の取扱いに関する契約" });
-
-      // 9. 個人情報保護教育
       allTasksList.push({ id: 'edu',       title: '個人情報保護教育', status: currentUser.statusEdu, desc: "Pマーク教育資料の確認とテスト" });
 
       let html = extraNoticeHtml; 
 
-      // Render danh sách không xáo trộn
       allTasksList.forEach(t => {
         let statusText = t.status || "";
         let isSkipped = statusText.includes('提出不要') || statusText.includes('提供拒否');
         let isDone = statusText.includes('同意済') || statusText.includes('完了') || statusText.includes('提出済');
-
+        
         let badgeClass = 'status-wait';
         let badgeText = '未対応';
 
@@ -1532,6 +1514,7 @@
         } else {
             if (statusText.includes('提出不要')) { badgeClass = 'status-skip'; badgeText = '不要'; } 
             else if (statusText.includes('提供拒否')) { badgeClass = 'status-refuse'; badgeText = '拒否'; } 
+            else if (statusText.includes('一部提出済')) { badgeClass = 'status-part'; badgeText = '一部'; } 
             else if (isDone) { badgeClass = 'status-done'; badgeText = '完了'; }
         }
 
@@ -1541,12 +1524,11 @@
 
         let clickAction = "";
         if (canClick) {
-          // 👉 Gộp chung hết, thằng nào cũng gọi Modal ra!
           clickAction = `onclick="openTask('${t.id}')"`;
         }
-
+        
         let cardClass = !canClick ? "task-card is-done" : "task-card";
-
+        
         html += `
           <div class="${cardClass}" ${clickAction}>
             <div style="flex:1; padding-right:15px;">
@@ -1559,7 +1541,7 @@
       });
       document.getElementById('taskList').innerHTML = html;
     }
-
+    
     function openTask(id) {
       showView('viewTaskDetail');
       const title = document.getElementById('taskDetailTitle');
