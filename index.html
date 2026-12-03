@@ -774,14 +774,28 @@
         <h2 id="mpUserName" style="margin:0; font-size: 22px;">--- 様</h2>
         <span id="mpUserType" style="font-size: 14px; opacity: 0.9; font-weight: 500; display: block; margin-top: 4px;">---</span>
       </div>
+        <!-- 👇 CẢNH BÁO THUẾ FUYO (PHIÊN BẢN CUỐI NĂM) 👇 -->
         <div id="shinkokushoAlert" style="display:none; background:#fff8e1; padding:15px; border-radius:12px; margin-bottom:20px; border:1px solid #ffe082;">
-          <p style="margin:0 0 12px 0; font-size:13px; color:#b07a00; font-weight:700;">
+          <p style="margin:0 0 8px 0; font-size:13px; color:#b07a00; font-weight:700;">
             <span style="font-size:16px; margin-right:8px;">⚠️</span> 扶養控除等申告書の提出が必要です。
           </p>
-          <button class="btn btn-primary" style="height:48px; font-size:14px; margin:0;" onclick="openFuyoForm()">
-            申告書を入力する
-          </button>
+          <div style="font-size:12px; color:#666; margin-bottom: 15px; line-height:1.5;">
+            ※ 新規入社の方は、<strong>必ず両方の年（2つ）</strong>を提出してください。
+          </div>
+          
+          <div style="display: flex; gap: 10px; flex-direction: column;">
+            <!-- Nút 1: Năm 2026 (R8) -->
+            <button class="btn btn-outline" style="border-color:#b07a00; color:#b07a00; height:48px; font-size:14px; margin:0;" onclick="openFuyoForm('2026')">
+              📝 令和8年分 (2026年) を入力する
+            </button>
+            
+            <!-- Nút 2: Năm 2027 (R9) -->
+            <button class="btn btn-primary" style="background:#b07a00; height:48px; font-size:14px; margin:0;" onclick="openFuyoForm('2027')">
+              📝 令和9年分 (2027年) を入力する
+            </button>
+          </div>
         </div>
+        <!-- 👆 KẾT THÚC CẢNH BÁO FUYO 👆 -->
 
         <!-- 👇 BÁC CHÈN THÊM CẢNH BÁO SHITEISHO VÀO ĐÂY 👇 -->
         <div id="shiteishoAlert" style="display:none; background:#e3f2fd; padding:15px; border-radius:12px; margin-bottom:20px; border:1px solid #90caf9;">
@@ -1871,8 +1885,21 @@
     let fuyoPollingTimer = null;
     let fuyoPollCount = 0;
 
-    function openFuyoForm() {
-      const baseUrl = "https://docs.google.com/forms/d/e/1FAIpQLSdbGr6tn2GQ6a7Fyg8v6IxN1Uies_Q35EWoehULIgrXGifkXA/viewform";
+    // =====================================
+    // LOGIC MỞ FORM THUẾ FUYO (ĐA PHIÊN BẢN)
+    // =====================================
+    let fuyoPollingTimer = null;
+    let fuyoPollCount = 0;
+    
+    function openFuyoForm(year) {
+      // 1. CHUẨN BỊ LINK FORM
+      const FORM_ID_2026 = "1FAIpQLSdbGr6tn2GQ6a7Fyg8v6IxN1Uies_Q35EWoehULIgrXGifkXA"; // Form cũ của bác
+      const FORM_ID_2027 = "1FAIpQLSc_Ma_Cua_Form_Moi_2027_XXXXXXXXXXXXX"; // 👉 SAU NÀY BÁC TẠO FORM 2027 XONG THÌ SỬA ID VÀO ĐÂY NHÉ
+      
+      let formId = (year === '2027') ? FORM_ID_2027 : FORM_ID_2026;
+      let baseUrl = `https://docs.google.com/forms/d/e/${formId}/viewform`;
+      
+      // 2. AUTO-FILL THÔNG TIN NHÂN VIÊN
       const cleanName = currentUser.name ? currentUser.name.replace(/\//g, ' ') : '';
       const cleanKana = currentUser.kana ? currentUser.kana.replace(/\//g, ' ') : '';
       let dobFormatted = "";
@@ -1880,34 +1907,52 @@
         const dObj = new Date(currentUser.dob); 
         dobFormatted = `${dObj.getFullYear()}-${String(dObj.getMonth() + 1).padStart(2, '0')}-${String(dObj.getDate()).padStart(2, '0')}`;
       }
+      
+      // (Giả sử 2 Form copy của nhau nên mã câu hỏi Entry ID giữ nguyên, auto-fill vẫn sẽ hoạt động mượt)
       let url = baseUrl + `?usp=pp_url&entry.971256660=${encodeURIComponent(cleanName)}&entry.821590571=${encodeURIComponent(cleanKana)}&entry.1086113988=${dobFormatted}&entry.1909395110=${encodeURIComponent(currentUser.zip || '')}&entry.426383806=${encodeURIComponent(currentUser.addr || '')}`;
+      
+      // 3. MỞ TAB MỚI
       window.open(url, '_blank');
+      
+      // 4. HIỆN MÀN HÌNH CHỜ (WAITING MODAL)
       document.getElementById('fuyoWaitModal').style.display = 'flex';
       const oldFuyoStatus = currentUser.statusFuyo || ""; 
       const oldProgress = currentUser.progress || ""; 
+      
       fuyoPollCount = 0;
       if (fuyoPollingTimer) clearInterval(fuyoPollingTimer);
+      
+      // 5. THEO DÕI KẾT QUẢ TỪ GOOGLE SHEET
       fuyoPollingTimer = setInterval(() => {
         fuyoPollCount++;
         if (fuyoPollCount > 180) { cancelFuyoPolling(); return; }
+        
         google.script.run.withSuccessHandler(res => {
           if (res.success && res.user) {
             if (res.user.statusFuyo !== oldFuyoStatus) {
               clearInterval(fuyoPollingTimer); 
               document.getElementById('fuyoWaitModal').style.display = 'none'; 
               currentUser = res.user;
+              
               const isNewlyCompleted = !oldProgress.includes("完了") && currentUser.progress.includes("完了");
               if (isNewlyCompleted) {
                 document.getElementById('finalSuccessPopup').style.display = 'flex'; 
               } else {
                 renderMyPage(); 
                 showView('viewMyPage');
-                showCustomAlert("扶養控除等申告書の提出を確認しました。");
+                
+                // 👉 BÁO CÁO THÀNH CÔNG RÕ RÀNG NĂM NÀO
+                showCustomAlert(`✅ ${year}年分 扶養控除等申告書の提出を確認しました。`);
               }
             }
           }
         }).getUserStatusById(currentUser.id);
       }, 5000); 
+    }
+    
+    function cancelFuyoPolling() {
+      if (fuyoPollingTimer) clearInterval(fuyoPollingTimer);
+      document.getElementById('fuyoWaitModal').style.display = 'none';
     }
 
     function cancelFuyoPolling() {
