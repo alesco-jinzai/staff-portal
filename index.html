@@ -1467,8 +1467,19 @@
 
       // 4. 扶養控除等申告書 (Chỉ hiện nếu là メイン)
       if (isMainEmployee) {
+        // 👉 ĐÃ FIX: Xóa biến 'action' đi để nó không nhảy thẳng Form nữa
+        // 👉 ĐÃ FIX: Truyền trạng thái chuẩn (của 2 năm) vào để nó không xanh lá láo
+        
+        let badgeStatusText = "未提出";
+        if (isFuyoCompleted) badgeStatusText = "提出済";
+        else if (fuyoStatus.includes("令和8年") || fuyoStatus.includes("令和9年")) badgeStatusText = "一部提出済";
+
         allTasksList.push({ 
-          id: 'fuyo', title: '扶養控除等申告書', status: fuyoStatus, desc: "給与所得者の扶養控除申告書" 
+          id: 'fuyo', 
+          title: '扶養控除等申告書', 
+          status: badgeStatusText, // Ép status theo chuẩn mới
+          desc: "給与所得者の扶養控除申告書" 
+          // ❌ Cấm tuyệt đối không chèn `action: openFuyoForm` vào đây nữa!
         });
       }
 
@@ -1625,11 +1636,31 @@
         setTimeout(() => checkInitialVisibility('docBox', 'taskCheck', 'hintText'), 300);
       }
 
-      // 👇 CHÈN THÊM NHÁNH NÀY VÀO TRƯỚC NHÁNH MYNUMBER 👇
+      // 👇 CHÈN THÊM NHÁNH FUYO VÀO ĐÂY 👇
       else if (id === 'fuyo') {
         title.innerText = '扶養控除等申告書';
         
-        let html = historyHtml + `
+        // Lấy lịch sử nộp đổ vào History Html
+        let fStatus = currentUser.statusFuyo || "";
+        let logItems = '';
+        if (fStatus) {
+            const lines = fStatus.split('\n');
+            lines.forEach(line => {
+                let cleanLine = line.trim();
+                if (cleanLine && cleanLine !== '提出済') {
+                    logItems += `<span style="display:block; margin-left:8px; margin-bottom:8px; font-size:14px; font-weight:500;">✓ ${cleanLine}</span>`;
+                }
+            });
+        }
+        let fHistoryHtml = logItems ? `
+          <div style="margin-top: 16px; margin-bottom: 24px; padding: 20px; background: var(--md-primary-container); border-radius: var(--shape-large); color: var(--md-on-primary-container);">
+            <p style="margin: 0 0 12px; font-size: 15px; font-weight: 700;">📝 提出履歴</p>
+            ${logItems}
+          </div>
+        ` : '';
+
+        // Vẽ nội dung 2 nút
+        let html = fHistoryHtml + `
           <div style="background:#fff8e1; border:1px solid #ffe082; border-radius:12px; padding:15px; margin-bottom:20px;">
             <p style="margin:0 0 12px 0; font-size:13px; color:#b07a00; font-weight:700;">
               ※ 新規入社の方は、<strong>必ず両方の年（2つ）</strong>の提出が必要です。
@@ -1646,8 +1677,7 @@
           </div>
         `;
         content.innerHTML = html;
-        // Không cần nút Submit vì Form Google tự submit rồi
-        actions.innerHTML = ``;
+        actions.innerHTML = ``; // Không cần nút Footer
       }
       // 👆 KẾT THÚC NHÁNH FUYO 👆
         
