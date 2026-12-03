@@ -1413,10 +1413,21 @@
 
       let fuyoStatus = currentUser.statusFuyo || "";
       let isMainEmployee = (currentUser.employmentType === 'メイン');
-
-      // Nếu là "メイン" mà chưa nộp Fuyo thì mới hiện cảnh báo đỏ
-      let needsFuyo = (isMainEmployee && fuyoStatus.indexOf('提出済') === -1);
+      
+      // 👇 LOGIC MỚI: ĐÒI NỢ FUYO ĐỦ 2 NĂM 👇
+      let hasR8 = fuyoStatus.includes("令和8年");
+      let hasR9 = fuyoStatus.includes("令和9年");
+      let hasOld = fuyoStatus.includes("扶養控除等申告書提出済");
+      let isExempt = fuyoStatus.includes("提出不要");
+      
+      // Xong Fuyo KHI VÀ CHỈ KHI: Đủ R8+R9, HOẶC hệ thống cũ, HOẶC được miễn
+      let isFuyoCompleted = (hasR8 && hasR9) || hasOld || isExempt;
+      
+      // Nếu là NV Main mà chưa xong -> Hiện thông báo đòi nợ
+      let needsFuyo = (isMainEmployee && !isFuyoCompleted);
+      
       document.getElementById('shinkokushoAlert').style.display = needsFuyo ? 'block' : 'none';
+      // 👆 --------------------------------- 👆
       // 👇 BÁC THÊM LOGIC CHECK SHITEISHO VÀO ĐÂY 👇
       let isWorkingHoliday = (currentUser.employmentType === 'ワーキングホリデー');
       let miscDocsLogs = currentUser.miscDocs || "";
