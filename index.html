@@ -1033,7 +1033,7 @@
   <div id="modalIframeFuyo" class="overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:10000; align-items:center; justify-content:center;">
     
     <!-- Khung trắng chứa Form -->
-    <div style="background:var(--surface); width:95%; max-width:700px; height:90vh; border-radius:12px; display:flex; flex-direction:column; overflow:hidden; animation:slideUp 0.3s ease; position:relative;">
+    <div style="background:var(--surface); width:95%; max-width:700px; height:90vh; border-radius:12px; display:flex; flex-direction:column; overflow:hidden; animation:slideUp 0.3s ease; position:relative; margin: auto;">
       
       <!-- Thanh Header của Modal -->
       <div style="background:#f8f9fa; padding:15px 20px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border);">
@@ -2031,7 +2031,7 @@ function renderMyPage() {
       document.getElementById('iframeTitle').innerText = `令和${year === '2026' ? '8' : '9'}年分 申告書`;
       document.getElementById('iframeSpinner').style.display = 'block'; 
       document.getElementById('fuyoIframe').src = url;
-      document.getElementById('modalIframeFuyo').style.display = 'block';
+      document.getElementById('modalIframeFuyo').style.display = 'flex';
       
       // 👉 2. NGẦM ĐẾM GIỜ CHỜ NV ĐIỀN XONG (Polling)
       const oldFuyoStatus = currentUser.statusFuyo || ""; 
