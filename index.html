@@ -982,34 +982,7 @@
         <div id="kakuteiListContainer" class="scroll-box" style="padding:12px; height: 60vh;"></div>
         <button class="btn btn-gray" style="margin-top:20px;" onclick="showView('viewShift')">シフト管理に戻る</button>
       </div>
-      <!-- 👇 MODAL CHỨA GOOGLE FORM BÊN TRONG APP (ĐÃ FIX RESPONSIVE) 👇 -->
-      <div id="modalIframeFuyo" class="overlay" style="z-index: 10000; background: rgba(0,0,0,0.7);">
-        <!-- 👉 FIX: Tăng max-width lên 700px, thêm height 90vh, canh giữa (margin auto) -->
-        <div style="background: var(--surface); width: 95%; max-width: 700px; height: 90vh; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; animation: slideUp 0.3s ease; position: relative;">
-          
-          <!-- Thanh Header của Modal -->
-          <div style="background: #f8f9fa; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);">
-            <div style="display:flex; align-items:center; gap:10px;">
-               <div class="spinner" style="width:20px; height:20px; margin:0; border-width:2px; border-top-color:#0061A4; display:block;" id="iframeSpinner"></div>
-               <h3 style="margin:0; font-size:16px; color:var(--primary);" id="iframeTitle">扶養控除等申告書</h3>
-            </div>
-            <button style="background: #e1e3e1; border: none; border-radius: 50%; width: 32px; height: 32px; font-size: 16px; color: #333; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center;" onclick="closeIframeModal()">✕</button>
-          </div>
-          
-          <!-- Khung nhúng Google Form -->
-          <div style="flex: 1; position: relative; -webkit-overflow-scrolling: touch;">
-            <!-- 👉 FIX: width: 100% thay vì gắn cứng px -->
-            <iframe id="fuyoIframe" src="" style="width: 100%; height: 100%; border: none; background: #f0f4f9;" onload="document.getElementById('iframeSpinner').style.display='none';"></iframe>
-          </div>
-          
-        </div>
-      </div>
-    
-      <style>
-        /* Hiệu ứng mượt hơn */
-        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-      </style>
-      <!-- 👆 KẾT THÚC MODAL IFRAME 👆 -->
+
       <!-- MÀN HÌNH UPLOAD GIẤY TỜ KHÁC -->
       <div id="viewMiscUpload" class="view">
         <h3 style="color:var(--md-primary); border-bottom:2px solid var(--primary); padding-bottom:10px;">その他の書類 (追加提出)</h3>
@@ -1055,7 +1028,34 @@
     </div>
 
   </div>
+  <!-- 👇 MODAL CHỨA GOOGLE FORM BÊN TRONG APP 👇 -->
+  <!-- 👉 ĐÃ FIX: display: none (Ẩn mặc định) và gắn chuẩn class overlay -->
+  <div id="modalIframeFuyo" class="overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:10000; align-items:center; justify-content:center;">
+    
+    <!-- Khung trắng chứa Form -->
+    <div style="background:var(--surface); width:95%; max-width:700px; height:90vh; border-radius:12px; display:flex; flex-direction:column; overflow:hidden; animation:slideUp 0.3s ease; position:relative;">
+      
+      <!-- Thanh Header của Modal -->
+      <div style="background:#f8f9fa; padding:15px 20px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border);">
+        <div style="display:flex; align-items:center; gap:10px;">
+           <div class="spinner" style="width:20px; height:20px; margin:0; border-width:2px; border-top-color:#0061A4; display:block;" id="iframeSpinner"></div>
+           <h3 style="margin:0; font-size:16px; color:var(--primary);" id="iframeTitle">扶養控除等申告書</h3>
+        </div>
+        <button style="background:#e1e3e1; border:none; border-radius:50%; width:32px; height:32px; font-size:16px; color:#333; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center;" onclick="closeIframeModal()">✕</button>
+      </div>
+      
+      <!-- Khung nhúng Google Form -->
+      <div style="flex:1; position:relative; -webkit-overflow-scrolling:touch;">
+        <iframe id="fuyoIframe" src="" style="width:100%; height:100%; border:none; background:#f0f4f9;" onload="document.getElementById('iframeSpinner').style.display='none';"></iframe>
+      </div>
+      
+    </div>
+  </div>
 
+  <style>
+    @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  </style>
+  <!-- 👆 KẾT THÚC MODAL IFRAME 👆 -->
   <script>
     window.onerror = function(msg, url, line, col, error) {
       var extra = !url ? '' : '\nURL: ' + url + '\nLine: ' + line + '\nCol: ' + col;
