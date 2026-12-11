@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>有給管理</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root { --primary: #0061A4; --bg: #f4f7fc; --surface: #ffffff; --text: #1A1C1E; --border: #e1e3e1; }
+    body { font-family: 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; }
+    input, select, button { font-family: inherit; }
+
+    .top-navbar { 
+      background: var(--surface); box-shadow: 0 2px 8px rgba(0,0,0,0.08); 
+      height: 56px; display: flex; align-items: center; padding: 0 20px; 
+      position: sticky; top: 0; z-index: 9999; 
+    }
+    .nav-logo { height: 24px; margin-right: 30px; cursor: pointer; } 
+    .nav-menu { display: flex; height: 100%; gap: 10px; }
+    .nav-btn { 
+      display: flex; align-items: center; gap: 8px;
+      padding: 0 20px; color: #5f6368; text-decoration: none; 
+      font-weight: 700; font-size: 14px; border-bottom: 3px solid transparent; 
+      transition: 0.2s; height: 100%; box-sizing: border-box; 
+    }
+    .nav-btn:hover { color: var(--primary); background: #f8f9fa; }
+    .nav-btn.active { color: var(--primary); border-bottom-color: var(--primary); background: #f0f4f8; }
+    .nav-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+    .main-content { padding: 20px; }
+    .header-container { 
+      background: var(--surface); padding: 16px 20px; border-radius: 8px; 
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 16px; 
+    }
+    .header-top { 
+      display: flex; justify-content: space-between; align-items: center; 
+      border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 12px; 
+    }
+    .header-title-box { display: flex; align-items: baseline; gap: 15px; }
+    .header-title-box h1 { margin: 0; font-size: 20px; color: var(--primary); } 
+    .header-title-box p { margin: 0; font-size: 12px; color: #666; font-weight: bold; }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; width: 100%; }
+    .tab-group { display: flex; background: #e1e3e1; border-radius: 6px; overflow: hidden; margin: 0; height: 36px; }
+    .tab-btn { border: none; padding: 0 15px; font-weight: bold; cursor: pointer; background: transparent; color: #444; transition: 0.2s; font-size: 13px; }
+    .tab-btn.active { background: var(--primary); color: white; }
+
+    input[type="text"], select { 
+      padding: 0 12px; border: 1px solid var(--border); border-radius: 6px; 
+      font-size: 13px; font-weight: bold; outline: none; color: #333; 
+      height: 36px; box-sizing: border-box; background: #fff;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--primary); }
+
+    .btn { 
+      background: var(--primary); color: white; border: none; 
+      padding: 0 20px; height: 36px; border-radius: 6px; 
+      cursor: pointer; font-weight: bold; font-size: 13px; transition: 0.2s; margin: 0; 
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:hover { background: #004d82; }
+
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 8px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+    th { background: #e8f0fe; color: var(--primary); white-space: nowrap; font-weight: 700; }
+    tbody tr { cursor: pointer; transition: background 0.15s; }
+    tbody tr:hover { background: #f0f4f8; }
+
+    .num-col { text-align: right; font-family: monospace; font-size: 14px; }
+    .rem-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-weight: 700; font-size: 13px; min-width: 48px; text-align: center; }
+    .rem-ok { background: #e8f5e9; color: #2e7d32; }
+    .rem-zero { background: #f1f3f4; color: #757575; }
+
+    .exp-badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .exp-warn { background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; }
+    .exp-normal { color: #555; font-weight: 500; }
+
+    #loading { text-align: center; padding: 40px; font-size: 15px; color: #666; font-weight: bold; }
+    .spinner { border: 3px solid rgba(0,0,0,0.1); border-top: 3px solid var(--primary); border-radius: 50%; width: 30px; height: 30px; animation: spin 1s linear infinite; margin: 0 auto 10px; }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    /* MODAL CHI TIẾT */
+    #detailModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+    .modal-content { background: #f8f9fa; width: 92%; max-width: 820px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); overflow: hidden; max-height: 90vh; display: flex; flex-direction: column; }
+    .modal-header { background: var(--primary); color: white; padding: 18px 25px; display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h2 { margin: 0; font-size: 20px; font-weight: 700; }
+    .modal-sub { font-size: 12px; opacity: 0.85; margin-top: 4px; }
+    .btn-close { background: transparent; border: none; color: white; font-size: 28px; cursor: pointer; line-height: 1; padding: 0; opacity: 0.85; }
+    .btn-close:hover { opacity: 1; }
+    .modal-body { padding: 20px 25px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+
+    .summary-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .summary-box { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 14px; text-align: center; }
+    .summary-box .lbl { font-size: 11px; color: #666; font-weight: 700; margin-bottom: 4px; }
+    .summary-box .val { font-size: 22px; font-weight: 700; color: var(--text); }
+    .summary-box.highlight { background: #e8f5e9; border-color: #a5d6a7; }
+    .summary-box.highlight .val { color: #2e7d32; }
+
+    .card-section { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+    .card-title { font-size: 14px; font-weight: 700; color: var(--primary); margin: 0 0 12px 0; display: flex; align-items: center; gap: 6px; }
+    .sub-table { width: 100%; border-collapse: collapse; box-shadow: none; margin: 0; border-radius: 0; }
+    .sub-table th { background: #f4f7fc; color: #444; font-size: 12px; padding: 8px 10px; }
+    .sub-table td { font-size: 12.5px; padding: 9px 10px; border-bottom: 1px solid #eee; cursor: default; }
+    .sub-table tbody tr:hover { background: transparent; }
+    .row-expired { color: #9e9e9e; background: #fafafa; }
+    .tag-valid { background: #e8f5e9; color: #2e7d32; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+    .tag-expired { background: #eeeeee; color: #757575; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+
+    @keyframes fadeInPop { 0% { opacity: 0; transform: scale(0.9) translateY(10px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+  </style>
+</head>
+<body>
+
+  <!-- MÀN HÌNH ĐĂNG NHẬP ADMIN -->
+  <div id="adminAuthOverlay" style="position:fixed; top:0; left:0; width:100vw; height:100vh; background: linear-gradient(135deg, #f4f7fc 0%, #e2e8f0 100%); z-index:999999; display:none; justify-content:center; align-items:center;">
+    <div style="background:var(--surface); padding:40px; border-radius:16px; box-shadow: 0 15px 35px rgba(0,97,164,0.1); width:90%; max-width:400px; text-align:center; animation: fadeInPop 0.35s ease;">
+      <img src="logo.png" alt="ALESCO" style="width: 150px; margin-bottom: 20px;" onerror="this.src='https://alesco-v.co.jp/wp/wp-content/uploads/ALESCO-LOGO.png'">
+      <h2 style="color:var(--primary); margin:0 0 15px 0; font-size:22px; font-weight:700;">データ統合システム</h2>
+      <div style="text-align: left; margin-bottom: 15px;">
+        <label style="display:block; font-size:12px; font-weight:bold; color:#4A5568; margin-bottom:5px;">ログインID</label>
+        <select id="adminUser" style="width:100%; height:48px; padding:0 15px; border:2px solid #E2E8F0; border-radius:8px; font-size:15px; font-weight:normal; background:#fff;">
+          <option value="" disabled selected>読み込み中...</option>
+        </select>
+      </div>
+      <div style="text-align: left; margin-bottom: 25px;">
+        <label style="display:block; font-size:12px; font-weight:bold; color:#4A5568; margin-bottom:5px;">パスワード</label>
+        <input type="password" id="adminPass" placeholder="パスワードを入力してください" style="width:100%; height:48px; padding:0 15px; border:2px solid #E2E8F0; border-radius:8px; box-sizing:border-box; font-size:15px; font-weight:normal; outline:none;">
+      </div>
+      <div id="adminLoginError" style="background:#FFF5F5; color:#C53030; font-size:13px; font-weight:bold; padding:10px; border-radius:6px; margin-bottom:15px; display:none; border:1px solid #FEB2B2;"></div>
+      <button onclick="handleAdminLogin()" id="btnAdminLogin" style="width:100%; height:50px; background:var(--primary); color:#fff; border:none; border-radius:8px; font-weight:bold; cursor:pointer; font-size:16px;">システムにログイン</button>
+      <div style="margin-top: 20px; font-size: 12px; color: #A0AEC0;">© Alesco Co., Ltd.</div>
+    </div>
+  </div>
+
+  <!-- LOADING TOÀN TRANG -->
+  <div id="fullPageLoading" style="position:fixed; top:0; left:0; width:100vw; height:100vh; background:var(--bg); z-index:999998; display:flex; flex-direction:column; justify-content:center; align-items:center;">
+    <div class="spinner"></div>
+    <div style="font-size: 14px; font-weight: bold; color: #666;">システム認証中...</div>
+  </div>
+
+  <!-- TOP NAVBAR -->
+  <div class="top-navbar">
+    <img src="logo.png" alt="ALESCO" class="nav-logo" onerror="this.src='https://alesco-v.co.jp/wp/wp-content/uploads/ALESCO-LOGO.png'">
+    <div class="nav-menu">
+      <a href="admin-dashboard.html" class="nav-btn">
+        <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+        進捗管理
+      </a>
+      <a href="attendance.html" class="nav-btn">
+        <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+        勤怠管理
+      </a>
+      <a href="yukyu.html" class="nav-btn active">
+        <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
+        有給管理
+      </a>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-content">
+    <div class="header-container">
+      <div class="header-top">
+        <div class="header-title-box">
+          <h1>有給残日数照会</h1>
+          <p id="lastUpdate">最終更新: --:--</p>
+          <p id="resultCount" style="color:var(--primary);"></p>
+        </div>
+        <div class="header-actions">
+          <div class="tab-group">
+            <button class="tab-btn active" id="tabActive" onclick="switchMode(true)">有効のみ</button>
+            <button class="tab-btn" id="tabAll" onclick="switchMode(false)">すべて (過去分含む)</button>
+          </div>
+          <button class="btn" onclick="fetchData()">更新</button>
+        </div>
+      </div>
+
+      <div class="controls">
+        <input type="text" id="searchInput" placeholder="社員番号、氏名、所属で検索 (スペース区切りで複数検索可)" oninput="filterData()" style="flex: 2; min-width: 260px;">
+        <select id="affFilter" onchange="filterData()" style="flex: 1; min-width: 180px;">
+          <option value="ALL">所属 (すべて)</option>
+        </select>
+        <select id="statusFilter" onchange="filterData()" style="flex: 1; min-width: 160px;">
+          <option value="ALL">残日数フィルタ (すべて)</option>
+          <option value="HAS_DAYS">残日数あり (1日以上)</option>
+          <option value="EXPIRING">⚠️ 失効間近 (90日以内)</option>
+          <option value="ZERO">残日数なし (0日)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="loading"><div class="spinner"></div>有給データを読み込んでいます...</div>
+
+    <div style="overflow-x: auto;">
+      <table id="yukyuTable" style="display: none;">
+        <thead>
+          <tr>
+            <th style="width: 100px;">社員番号</th>
+            <th>氏名</th>
+            <th>所属</th>
+            <th style="text-align: right; width: 110px;">有効付与</th>
+            <th style="text-align: right; width: 100px;">消化済</th>
+            <th style="text-align: center; width: 110px;">残日数</th>
+            <th style="width: 240px;">直近の有効期限 (失効予定)</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div id="noData" style="display:none; text-align:center; padding: 40px; background:white; border-radius:12px; color:#666;">
+        該当するスタッフが見つかりません。
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CHI TIẾT (READ-ONLY) -->
+  <div id="detailModal" onclick="if(event.target.id==='detailModal') closeModal()">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 id="mName">氏名</h2>
+          <div class="modal-sub" id="mSub">ID: --- | 所属: ---</div>
+        </div>
+        <button class="btn-close" onclick="closeModal()">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="summary-strip">
+          <div class="summary-box">
+            <div class="lbl">有効付与日数 (合計)</div>
+            <div class="val" id="mTotalGranted">0 日</div>
+          </div>
+          <div class="summary-box">
+            <div class="lbl">当期消化日数 (合計)</div>
+            <div class="val" id="mTotalUsed">0 日</div>
+          </div>
+          <div class="summary-box highlight">
+            <div class="lbl">現在の残日数</div>
+            <div class="val" id="mTotalRemaining">0 日</div>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title">📅 付与・有効期限一覧 (付与管理)</div>
+          <div style="overflow-x: auto;">
+            <table class="sub-table">
+              <thead>
+                <tr>
+                  <th>付与日</th>
+                  <th>有効期限</th>
+                  <th style="text-align:right;">付与</th>
+                  <th style="text-align:right;">消化</th>
+                  <th style="text-align:right;">残日数</th>
+                  <th style="text-align:center;">状態</th>
+                  <th>備考</th>
+                </tr>
+              </thead>
+              <tbody id="mGrantBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-section">
+          <div class="card-title">📝 有給消化履歴 (消化ログ)</div>
+          <div style="overflow-x: auto; max-height: 240px; overflow-y: auto;">
+            <table class="sub-table">
+              <thead>
+                <tr>
+                  <th style="width: 120px;">消化日</th>
+                  <th style="width: 90px; text-align:right;">消化日数</th>
+                  <th>備考</th>
+                </tr>
+              </thead>
+              <tbody id="mUsageBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbxC71cAofv5QXr-pjKkmK8ehgNzo4M5wRMMjtG1enU-5w62j0slyK56XJtDvMimAlvE/exec";
+    let globalYukyuData = [];
+    let onlyActiveMode = true;
+
+    window.onload = () => {
+      loadAdminDropdown();
+      fetchData();
+    };
+
+    function switchMode(isActiveOnly) {
+      onlyActiveMode = isActiveOnly;
+      document.getElementById('tabActive').className = isActiveOnly ? "tab-btn active" : "tab-btn";
+      document.getElementById('tabAll').className = isActiveOnly ? "tab-btn" : "tab-btn active";
+      filterData();
+    }
+
+    function fetchData() {
+      document.getElementById('loading').style.display = 'block';
+      document.getElementById('yukyuTable').style.display = 'none';
+      document.getElementById('noData').style.display = 'none';
+
+      fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: "getYukyuDashboardData", params: [], token: sessionStorage.getItem('alescoAdminToken') }),
+        redirect: 'follow'
+      })
+      .then(r => r.json())
+      .then(res => {
+        document.getElementById('fullPageLoading').style.display = 'none';
+
+        if (res.error === "AUTH_FAILED") {
+          document.getElementById('adminAuthOverlay').style.display = 'flex';
+          sessionStorage.removeItem('alescoAdminToken');
+          document.getElementById('loading').style.display = 'none';
+          return;
+        }
+
+        if (res.result && res.result.success) {
+          globalYukyuData = res.result.data || [];
+          const now = new Date();
+          document.getElementById('lastUpdate').innerText =
+            "最終更新: " + String(now.getHours()).padStart(2,'0') + ":" + String(now.getMinutes()).padStart(2,'0');
+          buildAffiliationDropdown();
+          filterData();
+        } else {
+          alert("エラー: " + (res.error || (res.result && res.result.message)));
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        document.getElementById('fullPageLoading').style.display = 'none';
+        alert("通信エラーが発生しました。");
+      })
+      .finally(() => {
+        document.getElementById('loading').style.display = 'none';
+      });
+    }
+
+    function buildAffiliationDropdown() {
+      const sel = document.getElementById('affFilter');
+      const currentVal = sel.value;
+      const set = new Set();
+      globalYukyuData.forEach(e => { if (e.affiliation) set.add(e.affiliation); });
+      sel.innerHTML = '<option value="ALL">所属 (すべて)</option>';
+      Array.from(set).sort().forEach(aff => {
+        sel.innerHTML += `<option value="${aff}">${aff}</option>`;
+      });
+      if (currentVal && set.has(currentVal)) sel.value = currentVal;
+    }
+
+    function filterData() {
+      const rawSearch = document.getElementById('searchInput').value.toLowerCase().trim();
+      const keywords = rawSearch ? rawSearch.split(/[\s　]+/) : [];
+      const affF = document.getElementById('affFilter').value;
+      const statusF = document.getElementById('statusFilter').value;
+
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+      let count = 0;
+
+      globalYukyuData.forEach((emp, index) => {
+        if (onlyActiveMode && !emp.hasActiveGrant) return;
+        if (affF !== "ALL" && emp.affiliation !== affF) return;
+
+        if (statusF === "HAS_DAYS" && emp.totalRemaining <= 0) return;
+        if (statusF === "EXPIRING" && !emp.isExpiringSoon) return;
+        if (statusF === "ZERO" && emp.totalRemaining > 0) return;
+
+        if (keywords.length > 0) {
+          const text = `${emp.id} ${emp.name} ${emp.affiliation}`.toLowerCase();
+          if (!keywords.every(kw => text.includes(kw))) return;
+        }
+
+        const remBadge = emp.totalRemaining > 0
+          ? `<span class="rem-badge rem-ok">${emp.totalRemaining} 日</span>`
+          : `<span class="rem-badge rem-zero">0 日</span>`;
+
+        let expHtml = `<span style="color:#aaa;">-</span>`;
+        if (emp.nextExpiryDate && emp.nextExpiryDays > 0) {
+          if (emp.isExpiringSoon) {
+            expHtml = `<span class="exp-badge exp-warn">⚠️ ${emp.nextExpiryDate} (${emp.nextExpiryDays}日・残${emp.daysUntilExpiry}日)</span>`;
+          } else {
+            expHtml = `<span class="exp-normal">${emp.nextExpiryDate} (${emp.nextExpiryDays}日分)</span>`;
+          }
+        }
+
+        const tr = document.createElement('tr');
+        tr.onclick = () => openModal(index);
+        tr.innerHTML = `
+          <td style="font-family:monospace; font-weight:bold;">${emp.id}</td>
+          <td><strong>${emp.name}</strong></td>
+          <td>${emp.affiliation || "-"}</td>
+          <td class="num-col">${emp.totalGranted} 日</td>
+          <td class="num-col">${emp.totalUsed} 日</td>
+          <td style="text-align:center;">${remBadge}</td>
+          <td>${expHtml}</td>
+        `;
+        tbody.appendChild(tr);
+        count++;
+      });
+
+      document.getElementById('resultCount').innerText = `表示件数: ${count} 名`;
+      document.getElementById('yukyuTable').style.display = count > 0 ? 'table' : 'none';
+      document.getElementById('noData').style.display = count > 0 ? 'none' : 'block';
+    }
+
+    function openModal(index) {
+      const emp = globalYukyuData[index];
+      if (!emp) return;
+
+      document.getElementById('mName').innerText = emp.name;
+      document.getElementById('mSub').innerText = `社員番号: ${emp.id}　|　所属: ${emp.affiliation || "未設定"}`;
+      document.getElementById('mTotalGranted').innerText = `${emp.totalGranted} 日`;
+      document.getElementById('mTotalUsed').innerText = `${emp.totalUsed} 日`;
+      document.getElementById('mTotalRemaining').innerText = `${emp.totalRemaining} 日`;
+
+      // Bảng đợt cấp
+      const gBody = document.getElementById('mGrantBody');
+      gBody.innerHTML = emp.grants.map(g => `
+        <tr class="${g.isExpired ? 'row-expired' : ''}">
+          <td>${g.grantDate || "-"}</td>
+          <td><strong>${g.expiryDate || "-"}</strong></td>
+          <td style="text-align:right;">${g.granted}</td>
+          <td style="text-align:right;">${g.used}</td>
+          <td style="text-align:right; font-weight:bold;">${g.isExpired ? 0 : g.remaining}</td>
+          <td style="text-align:center;">${g.isExpired ? '<span class="tag-expired">期限切れ</span>' : '<span class="tag-valid">有効</span>'}</td>
+          <td>${g.remark || ""}</td>
+        </tr>
+      `).join('');
+
+      // Bảng lịch sử ngày đã nghỉ
+      const uBody = document.getElementById('mUsageBody');
+      if (emp.usageLogs && emp.usageLogs.length > 0) {
+        uBody.innerHTML = emp.usageLogs.map(u => `
+          <tr>
+            <td><strong>${u.date}</strong></td>
+            <td style="text-align:right; font-weight:bold; color:var(--primary);">${u.days} 日</td>
+            <td>${u.remark || ""}</td>
+          </tr>
+        `).join('');
+      } else {
+        uBody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#888; padding:18px;">消化履歴はありません。</td></tr>`;
+      }
+
+      document.getElementById('detailModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('detailModal').style.display = 'none';
+    }
+
+    // === LOGIN LOGIC (ĐỒNG BỘ VỚI CÁC TRANG ADMIN KHÁC) ===
+    function loadAdminDropdown() {
+      fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: "getAdminList", params: [] }),
+        redirect: 'follow'
+      })
+      .then(r => r.json())
+      .then(res => {
+        const sel = document.getElementById('adminUser');
+        if (res.result && res.result.success) {
+          let html = '<option value="" disabled selected>名前を選択してください</option>';
+          res.result.list.forEach(name => { html += `<option value="${name}">${name}</option>`; });
+          sel.innerHTML = html;
+        }
+      }).catch(() => {});
+    }
+
+    function handleAdminLogin() {
+      const user = document.getElementById('adminUser').value.trim();
+      const pass = document.getElementById('adminPass').value.trim();
+      const btn = document.getElementById('btnAdminLogin');
+      const err = document.getElementById('adminLoginError');
+      if (!user || !pass) { err.innerText = "IDとパスワードを入力してください"; err.style.display = "block"; return; }
+      btn.disabled = true; btn.innerText = "認証中..."; err.style.display = "none";
+
+      fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: "adminLogin", params: [user, pass] }),
+        redirect: 'follow'
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.result && res.result.success) {
+          sessionStorage.setItem('alescoAdminToken', res.result.token);
+          document.getElementById('adminAuthOverlay').style.display = 'none';
+          document.getElementById('fullPageLoading').style.display = 'flex';
+          fetchData();
+        } else {
+          err.innerText = res.result.message || "エラー";
+          err.style.display = "block";
+        }
+      })
+      .catch(() => { err.innerText = "通信エラー"; err.style.display = "block"; })
+      .finally(() => { btn.disabled = false; btn.innerText = "ログイン"; });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const pInput = document.getElementById('adminPass');
+      if (pInput) {
+        pInput.addEventListener("keyup", e => { if (e.key === "Enter") { e.preventDefault(); handleAdminLogin(); } });
+      }
+    });
+  </script>
+</body>
+</html>
