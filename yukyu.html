@@ -512,14 +512,22 @@
       setTimeout(() => {
         toast.classList.remove('show');
         setTimeout(() => toast.remove(), 300);
-      }, 3500);
+      }, 5000);
     }
 
     function triggerWeChatByIndex(index) {
       const emp = globalYukyuData[index];
       if (!emp) return;
 
-      const textToCopy = `【有給計算の依頼】\n・社員番号: ${emp.id}\n・氏名: ${emp.name}\n次回の有給付与日数の計算をお願いいたします。`;
+      let textToCopy = "";
+
+      if (emp.isNewbie) {
+        // Dành cho lính mới chưa từng có Yukyu
+        textToCopy = `【有給計算の依頼：初回】\n・社員番号: ${emp.id}\n・氏名: ${emp.name}\n\nまだ有給が付与されていないスタッフです。\n初回の付与日および付与日数の計算をお願いいたします。`;
+      } else {
+        // Dành cho nhân viên cũ đã có Yukyu
+        textToCopy = `【有給計算の依頼：更新】\n・社員番号: ${emp.id}\n・氏名: ${emp.name}\n\n次回の有給付与日数の計算をお願いいたします。`;
+      }
 
       navigator.clipboard.writeText(textToCopy).then(() => {
         showToast("✅ コピーしました！\nWeChatに貼り付けて送信してください。");
