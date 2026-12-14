@@ -574,6 +574,8 @@
       .then(res => {
         if (res.result && res.result.success) {
           sessionStorage.setItem('alescoAdminToken', res.result.token);
+          // 👉 THÊM DÒNG NÀY ĐỂ LƯU TÊN VÀO BỘ NHỚ APP
+          sessionStorage.setItem('alescoAdminName', res.result.adminName);
           document.getElementById('adminAuthOverlay').style.display = 'none';
           document.getElementById('fullPageLoading').style.display = 'flex';
           fetchData();
