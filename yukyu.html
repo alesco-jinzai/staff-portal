@@ -133,7 +133,33 @@
     .toast { background: #07C160; color: #fff; padding: 14px 20px; border-radius: 8px; font-size: 13px; font-weight: bold; box-shadow: 0 6px 20px rgba(0,0,0,0.2); opacity: 0; transform: translateX(120%); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); line-height: 1.5; max-width: 340px; }
     .toast.show { opacity: 1; transform: translateX(0); }
     .toast.error { background: #c62828; }
-    
+    /* Nút ngoài bảng: Xanh dương (Bấm được) vs Xám mờ (Đã gửi / Khóa) */
+    .btn-req-idle {
+      background: #e8f0fe; border: 1px solid #90caf9; padding: 5px 12px; border-radius: 6px;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      color: #0061A4; font-weight: bold; font-size: 12px; transition: 0.2s; white-space: nowrap;
+    }
+    .btn-req-idle:hover { background: #0061A4; color: #fff; border-color: #0061A4; }
+
+    .btn-req-pending {
+      background: #f1f3f4; border: 1px solid #e0e0e0; padding: 5px 10px; border-radius: 6px;
+      cursor: not-allowed; display: inline-flex; align-items: center; gap: 4px;
+      color: #888; font-weight: bold; font-size: 12px; white-space: nowrap;
+    }
+
+    /* Nút trong Popup (nền xanh đậm): Trắng nổi bật vs Xám trong suốt (Khóa) */
+    .btn-modal-idle {
+      background: #fff; color: #0061A4; border: none; padding: 8px 15px; border-radius: 6px;
+      font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      font-size: 13px; margin-top: 10px; transition: 0.2s;
+    }
+    .btn-modal-idle:hover { background: #e8f0fe; }
+
+    .btn-modal-pending {
+      background: rgba(255,255,255,0.2); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.35);
+      padding: 8px 15px; border-radius: 6px; font-weight: bold; cursor: not-allowed;
+      display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 10px;
+    } 
   </style>
 </head>
 <body>
@@ -390,10 +416,7 @@
       let count = 0;
 
       globalYukyuData.forEach((emp, index) => {
-        // 👉 ẨN LÍNH MỚI (CHƯA CÓ YUKYU) KHI Ô SEARCH TRỐNG ĐỂ BẢNG GỌN SẠCH
         if (!isSearching && emp.isNewbie) return;
-
-        // Bộ lọc tab "有効のみ" (Khi đang search lính mới thì vẫn cho hiện lính mới)
         if (onlyActiveMode && !emp.hasActiveGrant && !emp.isNewbie) return;
         if (affF !== "ALL" && emp.affiliation !== affF) return;
 
@@ -421,6 +444,11 @@
           }
         }
 
+        // 👉 ĐOẠN MỚI SỬA: Tự đổi nút Xám (Khóa) nếu Sheet đang 計算待ち, ngược lại hiện nút Xanh
+        const reqBtnHtml = emp.hasPendingRequest
+          ? `<button id="reqBtn_${index}" class="btn-req-pending" disabled title="依頼者: ${emp.pendingBy || '不明'}">計算待ち</button>`
+          : `<button id="reqBtn_${index}" class="btn-req-idle" onclick="event.stopPropagation(); triggerYukyuRequest(${index})">🔔 依頼</button>`;
+
         const tr = document.createElement('tr');
         tr.onclick = () => openModal(index);
         tr.innerHTML = `
@@ -434,11 +462,7 @@
           <td class="num-col">${emp.isNewbie ? '-' : emp.totalUsed + ' 日'}</td>
           <td style="text-align:center;">${remBadge}</td>
           <td>${expHtml}</td>
-          <td style="text-align:center;">
-            <button id="reqBtn_${index}" style="background:#fff3e0; border:1px solid #ffb74d; padding:4px 10px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; color:#e65100; font-weight:bold; font-size:12px; transition:0.2s; white-space:nowrap;" onmouseover="this.style.background='#ffe0b2';" onmouseout="this.style.background='#fff3e0'" onclick="event.stopPropagation(); triggerYukyuRequest(${index})">
-              🔔 依頼
-            </button>
-          </td>
+          <td style="text-align:center;">${reqBtnHtml}</td>
         `;
         tbody.appendChild(tr);
         count++;
@@ -456,12 +480,9 @@
       document.getElementById('mName').innerText = emp.name;
       document.getElementById('mSub').innerText = `社員番号: ${emp.id}　|　所属: ${emp.affiliation || "未設定"}`;
       // NÚT "YÊU CẦU" TRONG POPUP CHI TIẾT
-      document.getElementById('mActionDiv').innerHTML = `
-        <button id="modalReqBtn_${index}" style="background:#e65100; color:white; border:none; padding:8px 15px; border-radius:6px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-size:13px;" onclick="triggerYukyuRequest(${index})">
-          🔔 総務へ計算依頼を送信
-        </button>
-      `;
-
+      document.getElementById('mActionDiv').innerHTML = emp.hasPendingRequest
+        ? `<button id="modalReqBtn_${index}" class="btn-modal-pending" disabled>計算待ち (${emp.pendingBy ? '依頼者: ' + emp.pendingBy : '依頼済'})</button>`
+        : `<button id="modalReqBtn_${index}" class="btn-modal-idle" onclick="triggerYukyuRequest(${index})">🔔 総務へ計算依頼を送信</button>`;
       document.getElementById('mTotalGranted').innerText = `${emp.totalGranted} 日`;
       document.getElementById('mTotalUsed').innerText = `${emp.totalUsed} 日`;
       document.getElementById('mTotalRemaining').innerText = `${emp.totalRemaining} 日`;
@@ -550,14 +571,18 @@
       .then(r => r.json())
       .then(res => {
         if (res.result && res.result.success) {
-          // Gửi xong thì biến nút thành màu vàng "Đã Gửi" (Giữ trạng thái khóa)
+          emp.hasPendingRequest = true;
+          emp.pendingBy = eigyoName;
+
           if (btnOut) {
-             btnOut.style.background = '#fffde7'; btnOut.style.borderColor = '#fbc02d'; btnOut.style.color = '#f57f17';
-             btnOut.innerHTML = '🟡 送信済';
+            btnOut.className = 'btn-req-pending';
+            btnOut.disabled = true;
+            btnOut.innerHTML = '計算待ち';
           }
           if (btnIn) {
-             btnIn.style.background = '#fbc02d'; btnIn.style.color = '#333';
-             btnIn.innerHTML = '🟡 依頼送信済';
+            btnIn.className = 'btn-modal-pending';
+            btnIn.disabled = true;
+            btnIn.innerHTML = `計算待ち (依頼者: ${eigyoName})`;
           }
           showToast("✅ 総務へ依頼を送信しました。");
         } else {
