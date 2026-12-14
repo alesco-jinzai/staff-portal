@@ -732,6 +732,8 @@
         if(res.result && res.result.success) {
           // THÀNH CÔNG: Lưu Token vào trình duyệt
           sessionStorage.setItem('alescoAdminToken', res.result.token);
+          // 👉 THÊM DÒNG NÀY ĐỂ LƯU TÊN VÀO BỘ NHỚ APP
+          sessionStorage.setItem('alescoAdminName', res.result.adminName);
           // Ẩn Form đi
           document.getElementById('adminAuthOverlay').style.display = 'none';
           // Gọi lại hàm lấy Data để hiển thị danh sách
