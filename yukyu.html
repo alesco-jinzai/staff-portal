@@ -435,8 +435,8 @@
           <td style="text-align:center;">${remBadge}</td>
           <td>${expHtml}</td>
           <td style="text-align:center;">
-            <button class="btn-wechat-row" onclick="event.stopPropagation(); triggerWeChatByIndex(${index})">
-              ${WECHAT_SVG} 依頼
+            <button id="reqBtn_${index}" style="background:#fff3e0; border:1px solid #ffb74d; padding:4px 10px; border-radius:6px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; color:#e65100; font-weight:bold; font-size:12px; transition:0.2s; white-space:nowrap;" onmouseover="this.style.background='#ffe0b2';" onmouseout="this.style.background='#fff3e0'" onclick="event.stopPropagation(); triggerYukyuRequest(${index})">
+              🔔 依頼
             </button>
           </td>
         `;
@@ -455,9 +455,10 @@
 
       document.getElementById('mName').innerText = emp.name;
       document.getElementById('mSub').innerText = `社員番号: ${emp.id}　|　所属: ${emp.affiliation || "未設定"}`;
+      // NÚT "YÊU CẦU" TRONG POPUP CHI TIẾT
       document.getElementById('mActionDiv').innerHTML = `
-        <button class="btn-wechat-modal" onclick="triggerWeChatByIndex(${index})">
-          ${WECHAT_SVG} WeChatで総務へ有給計算を依頼
+        <button id="modalReqBtn_${index}" style="background:#e65100; color:white; border:none; padding:8px 15px; border-radius:6px; font-weight:bold; cursor:pointer; display:inline-flex; align-items:center; gap:6px; font-size:13px;" onclick="triggerYukyuRequest(${index})">
+          🔔 総務へ計算依頼を送信
         </button>
       `;
 
@@ -515,25 +516,58 @@
       }, 5000);
     }
 
-    function triggerWeChatByIndex(index) {
+    // === GỬI YÊU CẦU TÍNH YUKYU (SLACK + LINE + SHEET) ===
+    function triggerYukyuRequest(index) {
       const emp = globalYukyuData[index];
       if (!emp) return;
 
-      let textToCopy = "";
+      // 👉 TỰ LẤY TÊN TỪ BỘ NHỚ LÚC ĐĂNG NHẬP
+      const eigyoName = sessionStorage.getItem('alescoAdminName') || "営業担当"; 
 
-      if (emp.isNewbie) {
-        // Dành cho lính mới chưa từng có Yukyu
-        textToCopy = `【有給計算の依頼：初回】\n・社員番号: ${emp.id}\n・氏名: ${emp.name}\n\nまだ有給が付与されていないスタッフです。\n初回の付与日および付与日数の計算をお願いいたします。`;
-      } else {
-        // Dành cho nhân viên cũ đã có Yukyu
-        textToCopy = `【有給計算の依頼：更新】\n・社員番号: ${emp.id}\n・氏名: ${emp.name}\n\n次回の有給付与日数の計算をお願いいたします。`;
-      }
+      if (!confirm(`【${emp.name}】さんの有給計算を総務に依頼しますか？`)) return;
 
-      navigator.clipboard.writeText(textToCopy).then(() => {
-        showToast("✅ コピーしました！\nWeChatに貼り付けて送信してください。");
-        setTimeout(() => { window.location.href = "weixin://"; }, 300);
-      }).catch(() => {
-        showToast("❌ コピーに失敗しました。", true);
+      // Khóa nút để chống bấm đúp và spam
+      const btnOut = document.getElementById(`reqBtn_${index}`);
+      const btnIn = document.getElementById(`modalReqBtn_${index}`);
+      if (btnOut) { btnOut.disabled = true; btnOut.innerHTML = "⏳..."; }
+      if (btnIn) { btnIn.disabled = true; btnIn.innerHTML = "⏳ 送信中..."; }
+
+      const payload = {
+        empId: emp.id,
+        empName: emp.name,
+        isNewbie: emp.isNewbie,
+        requestorName: eigyoName
+      };
+
+      fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: "submitYukyuRequest", params: [payload], token: sessionStorage.getItem('alescoAdminToken') }),
+        redirect: 'follow'
+      })
+      .then(r => r.json())
+      .then(res => {
+        if (res.result && res.result.success) {
+          // Gửi xong thì biến nút thành màu vàng "Đã Gửi" (Giữ trạng thái khóa)
+          if (btnOut) {
+             btnOut.style.background = '#fffde7'; btnOut.style.borderColor = '#fbc02d'; btnOut.style.color = '#f57f17';
+             btnOut.innerHTML = '🟡 送信済';
+          }
+          if (btnIn) {
+             btnIn.style.background = '#fbc02d'; btnIn.style.color = '#333';
+             btnIn.innerHTML = '🟡 依頼送信済';
+          }
+          showToast("✅ 総務へ依頼を送信しました。");
+        } else {
+          showToast("❌ エラー: " + (res.error || res.result.message), true);
+          // Lỗi thì nhả nút ra cho bấm lại
+          if (btnOut) { btnOut.disabled = false; btnOut.innerHTML = "🔔 依頼"; }
+          if (btnIn) { btnIn.disabled = false; btnIn.innerHTML = "🔔 総務へ計算依頼を送信"; }
+        }
+      }).catch(err => {
+        showToast("❌ 通信エラーが発生しました。", true);
+        if (btnOut) { btnOut.disabled = false; btnOut.innerHTML = "🔔 依頼"; }
+        if (btnIn) { btnIn.disabled = false; btnIn.innerHTML = "🔔 総務へ計算依頼を送信"; }
       });
     }
 
