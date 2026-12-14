@@ -521,8 +521,10 @@
       const emp = globalYukyuData[index];
       if (!emp) return;
 
-      // 👉 TỰ LẤY TÊN TỪ BỘ NHỚ LÚC ĐĂNG NHẬP
-      const eigyoName = sessionStorage.getItem('alescoAdminName') || "営業担当"; 
+      // 👉 BÁC SỬA LẠI DÒNG NÀY:
+      // Lấy thẳng tên ở ô Dropdown đăng nhập (Lúc nãy bác đã lưu ở hàm handleAdminLogin rồi)
+      // Chú ý: Ở hàm handleAdminLogin, bác phải có dòng: sessionStorage.setItem('loginUserId', user);
+      const eigyoName = sessionStorage.getItem('loginUserId') || "営業担当"; 
 
       if (!confirm(`【${emp.name}】さんの有給計算を総務に依頼しますか？`)) return;
 
