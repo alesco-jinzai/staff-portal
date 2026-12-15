@@ -354,7 +354,7 @@
       document.getElementById('yukyuTable').style.display = 'none';
       document.getElementById('noData').style.display = 'none';
 
-      fetch(GAS_URL, {
+      fetch(GAS_URL + "?t=" + Date.now(), {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: "getYukyuDashboardData", params: [], token: sessionStorage.getItem('alescoAdminToken') }),
