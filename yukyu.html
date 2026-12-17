@@ -438,7 +438,11 @@
         let expHtml = `<span style="color:#aaa;">-</span>`;
         if (emp.nextExpiryDate && emp.nextExpiryDays > 0) {
           if (emp.isExpiringSoon) {
-            expHtml = `<span class="exp-badge exp-warn">⚠️ ${emp.nextExpiryDate} (${emp.nextExpiryDays}日・残${emp.daysUntilExpiry}日)</span>`;
+            const leftText = emp.daysUntilExpiry === 0 ? '本日まで' : `あと${emp.daysUntilExpiry}日`;
+            expHtml = `
+              <span class="exp-badge exp-warn">⚠️ ${emp.nextExpiryDate}（${leftText}）</span>
+              <div style="font-size:11px; color:#c62828; font-weight:700; margin-top:3px;">${emp.nextExpiryDays}日分が失効予定</div>
+            `;
           } else {
             expHtml = `<span class="exp-normal">${emp.nextExpiryDate} (${emp.nextExpiryDays}日分)</span>`;
           }
